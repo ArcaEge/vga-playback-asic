@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-module vga (
+module vgaplay_vga (
     output logic red, green, blue, vsync, hsync,
     input wire clk
 );
@@ -29,28 +29,28 @@ module vga (
                 v_state;
 
     always_ff @(posedge clk) begin
-		h_counter++;
+		h_counter <= h_counter + 1;
 
         // Horizontal
         case (h_counter)
-            H_VISIBLE: h_state = 2'b01;
-            H_VISIBLE + H_FPORCH: h_state = 2'b10;
-            H_VISIBLE + H_FPORCH + H_SYNC: h_state = 2'b11;
+            H_VISIBLE: h_state <= 2'b01;
+            H_VISIBLE + H_FPORCH: h_state <= 2'b10;
+            H_VISIBLE + H_FPORCH + H_SYNC: h_state <= 2'b11;
             H_WHOLE_LINE: begin
-                h_state = 2'b00;
-                h_counter = 0;
-                v_counter++;
+                h_state <= 2'b00;
+                h_counter <= 0;
+                v_counter <= v_counter + 1;
             end
         endcase
 
         // Vertical
         case (v_counter)
-            V_VISIBLE: v_state = 2'b01;
-            V_VISIBLE + V_FPORCH: v_state = 2'b10;
-            V_VISIBLE + V_FPORCH + V_SYNC: v_state = 2'b11;
+            V_VISIBLE: v_state <= 2'b01;
+            V_VISIBLE + V_FPORCH: v_state <= 2'b10;
+            V_VISIBLE + V_FPORCH + V_SYNC: v_state <= 2'b11;
             V_WHOLE_LINE: begin
-                v_state = 2'b00;
-                v_counter = 0;
+                v_state <= 2'b00;
+                v_counter <= 0;
             end
         endcase
 	end

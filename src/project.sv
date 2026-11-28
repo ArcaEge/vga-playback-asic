@@ -34,10 +34,13 @@ module tt_um_arcaege_vgaplay (
 		// led <= led + 1;
 	end
 
-  clock clck (.clk, .clki(vga_clk));
+  vgaplay_clock clock (.clk, .clki(vga_clk));
 
-  vga display (.red, .green, .blue, .hsync, .vsync, .clk(vga_clk));
-  qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .clk);
+  wire flashclk;
+  vgaplay_clock_div16 clock2 (.clk, .clki(flashclk));
+
+  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .clk(vga_clk));
+  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .clk(flashclk));
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, rst_n, 1'b0};
@@ -45,11 +48,15 @@ module tt_um_arcaege_vgaplay (
 endmodule
 
 // Clock (50MHz >> 1 = 25MHz)
-module clock (input wire clk, output logic clki);
+module vgaplay_clock (input wire clk, output logic clki);
 	// Count the clocks
-	always @(posedge clk) clki = clki + 1'b1;
+	always @(posedge clk) clki <= clki + 1'b1;
+endmodule
 
-	initial begin
-		clki = 0;
-	end
+// Clock (50MHz >> 4)
+module vgaplay_clock_div16 (input wire clk, output wire clki);
+  logic [10:0] counter = 0;
+  assign clki = counter[10];
+	// Count the clocks
+	always @(posedge clk) counter = counter + 1'b1;
 endmodule
