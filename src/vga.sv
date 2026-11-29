@@ -8,6 +8,9 @@ module vgaplay_vga (
     output logic fetch_byte,
     input wire [7:0] pixelbuf,
     input wire vga_clock_mask,
+    input wire [26:0] current_address,
+    output wire [26:0] address,
+    output logic address_jump,
     input wire clk
 );
     // Horizontal timings
@@ -24,6 +27,8 @@ module vgaplay_vga (
                 V_BPORCH = 33,
                 V_WHOLE_LINE = V_VISIBLE + V_FPORCH + V_SYNC + V_BPORCH;
 
+    logic clki = 1; // TODO: reset
+
     // Pixel counters + state
     // 00 = visible, 01 = front porch, 10 = sync, 11 = back porch
     logic [9:0] h_counter,
@@ -32,18 +37,26 @@ module vgaplay_vga (
                 v_state;
     
     logic [7:0] fetched_byte;
+    logic [26:0] last_h_address = 0;    // TODO: reset
+    assign address = last_h_address;
 
-    logic hsync_d;
-    logic vsync_d;
-    logic rgb_enabled_d;
+    logic [7:0] last_h_run;
+
+    // Ensure output is disabled in porch regions
+    logic rgb_enabled;
 
     always_ff @(posedge clk) begin
-        if (vga_clock_mask) begin
+        if (vga_clock_mask && clki) begin
             h_counter <= h_counter + 1;
 
-            rgb_enabled_d <= (h_state == 2'b00) && (v_state == 2'b00);
-            hsync_d <= h_state != 2'b10;
-            vsync_d <= v_state != 2'b10;
+            rgb_enabled <= (h_state == 2'b00) && (v_state == 2'b00);
+            hsync <= h_state != 2'b10;
+            vsync <= v_state != 2'b10;
+
+            // First pixel on even line
+            if (h_counter == 0 && v_counter[0] == 0 && v_state == 2'b00) last_h_run <= fetched_byte;
+
+            if (h_state == 2'b01) address_jump <= 0;
 
             if (h_state == 2'b00 && v_state == 2'b00) begin
                 if (fetched_byte[6:0] == 0) begin
@@ -59,13 +72,21 @@ module vgaplay_vga (
 
             // Horizontal
             case (h_counter)
-                H_VISIBLE/2: h_state <= 2'b01;
+                H_VISIBLE/2: begin
+                    h_state <= 2'b01;
+                    
+                    if (v_counter[0] == 0) address_jump <= 1;
+                end
                 (H_VISIBLE + H_FPORCH)/2: h_state <= 2'b10;
                 (H_VISIBLE + H_FPORCH + H_SYNC)/2: h_state <= 2'b11;
                 H_WHOLE_LINE/2: begin
                     h_state <= 2'b00;
                     h_counter <= 0;
+                    last_h_address <= current_address;
                     v_counter <= v_counter + (v_counter != V_WHOLE_LINE);
+
+                    // Wrapping from even to repeat
+                    if (v_counter[0] == 0 && v_state == 2'b00) fetched_byte <= last_h_run;
 
                     // Vertical
                     case (v_counter)
@@ -82,15 +103,9 @@ module vgaplay_vga (
         end
 	end
 
-    // Ensure output is disabled in porch regions
-    wire rgb_enabled;
-    assign rgb_enabled = rgb_enabled_d;
-
-    assign hsync = hsync_d;
-    assign vsync = vsync_d;
+    always_ff @(negedge clk) if (vga_clock_mask) clki <= ~clki;
 
     assign red = fetched_byte[7] && rgb_enabled;
     assign green = fetched_byte[7] && rgb_enabled;
     assign blue = fetched_byte[7] && rgb_enabled;
-
 endmodule

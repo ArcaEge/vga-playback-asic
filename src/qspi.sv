@@ -8,10 +8,13 @@ module vgaplay_qspi (
     input wire [3:0] qspi_io_in,
     output logic [3:0] qspi_oe,
     output logic qspi_cs,
-    output wire qspi_clk,
+    output logic qspi_clk,
     output logic vga_clock_mask,
     output wire [7:0] pixelbuf,
     input wire fetch_byte,
+    input wire [26:0] address,
+    output logic [26:0] current_address,
+    input wire address_jump,
     input wire clk
 );
     typedef enum logic [4:0] {
@@ -20,7 +23,8 @@ module vgaplay_qspi (
         S_READ_START, S_READ_TRANSMIT, S_READ_DUMMY,
         S_READ_PREFETCH_1_MSB, S_READ_PREFETCH_1_LSB,
         S_READ_PREFETCH_2_MSB, S_READ_PREFETCH_2_LSB,
-        S_READ_RECEIVE_MSB, S_READ_RECEIVE_LSB
+        S_READ_RECEIVE_MSB, S_READ_RECEIVE_LSB,
+        S_READ_JUMP_DELAY
     } state_t;
 
     state_t state = S_BEGIN;
@@ -35,9 +39,7 @@ module vgaplay_qspi (
     wire [7:0] wake_bits;
     wire [39:0] read_bits;
     assign wake_bits = 8'hAB;
-    assign read_bits = {8'h6C, 32'h0};
-
-    logic [31:0] current_address;
+    assign read_bits = {8'h6C, 5'b0, address};
 
     assign qspi_io_out = {3'b110,
             state == S_WAKE_TRANSMIT ? wake_bits[counter[2:0]] : (
@@ -54,7 +56,6 @@ module vgaplay_qspi (
                 qspi_cs <= 1;
                 qspi_oe <= 4'b0;
                 qspi_clk_en <= 0;
-                current_address <= 0;
                 vga_clock_mask <= 0;
             end
             S_STARTUP_DELAY: begin
@@ -104,6 +105,7 @@ module vgaplay_qspi (
             S_READ_TRANSMIT: begin
                 if (counter != 0) counter <= counter - 1;
                 else begin
+                    current_address <= address;
                     state <= S_READ_DUMMY;
                     counter <= 7;
                     qspi_oe <= 4'b0;
@@ -134,11 +136,9 @@ module vgaplay_qspi (
             end
             S_READ_RECEIVE_MSB: begin
                 state <= S_READ_RECEIVE_LSB;
-                vga_clock_mask <= 0;
                 if (qspi_clk_en) pixelbuf_next[7:4] <= qspi_io_in;
             end
             S_READ_RECEIVE_LSB: begin
-                state <= S_READ_RECEIVE_MSB;
                 vga_clock_mask <= 1;
                 
                 if (qspi_clk_en) begin
@@ -149,6 +149,24 @@ module vgaplay_qspi (
 
                 if (fetch_byte) current_address <= current_address + 1;
                 qspi_clk_en <= fetch_byte;
+
+                if (address_jump) begin
+                    state <= S_READ_JUMP_DELAY;
+                    qspi_cs <= 1;
+                    qspi_oe <= 4'b0;
+                    qspi_clk_en <= 0;
+                    counter <= 4;
+                end
+                else state <= S_READ_RECEIVE_MSB;
+            end
+            S_READ_JUMP_DELAY: begin
+                if (counter != 0) counter <= counter - 1;
+                else begin
+                    state <= S_READ_START;
+                    current_address <= address;
+                    counter <= 1;
+                    qspi_cs <= 0;
+                end
             end
             default;
         endcase

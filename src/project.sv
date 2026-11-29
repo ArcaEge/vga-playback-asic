@@ -24,6 +24,9 @@ module tt_um_arcaege_vgaplay (
   wire vga_clock_mask;
   wire fetch_byte;
   wire [7:0] pixelbuf;
+  wire [26:0] address;
+  wire [26:0] current_address;
+  wire address_jump;
 
   // Map wires to pins
   assign uo_out = {1'b0, qspi_clk, qspi_cs, vsync, hsync, blue, green, red};
@@ -42,9 +45,10 @@ module tt_um_arcaege_vgaplay (
   assign flashclk = clk;
   // vgaplay_clock_div8 clock2 (.clk, .clki(flashclk));
 
-  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf, .vga_clock_mask, .clk);
-  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe,
-                      .vga_clock_mask, .fetch_byte, .pixelbuf, .clk(flashclk));
+  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf,
+                    .vga_clock_mask, .address, .current_address, .address_jump, .clk);
+  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .vga_clock_mask,
+                      .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .clk(flashclk));
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, rst_n, 1'b0};
