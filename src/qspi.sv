@@ -21,29 +21,48 @@ module vgaplay_qspi (
     logic [2:0] state = 0;
     logic qspi_clk_en = 0;
 
-    logic [5:0] current_bit; 
+    logic [5:0] current_bit;
     wire [39:0] out_bits;
     assign out_bits = {8'h6C, 32'h5};
-    assign qspi_io_out = {3'b0, out_bits[current_bit]};
+    assign qspi_io_out = {3'b110, out_bits[current_bit]};
+
+    logic [2:0] dummy;
 
     assign qspi_clk = qspi_clk_en & clk;
 
     always_ff @(negedge ready_clk) begin
         case (state)
-            0: state <= state + 1; // 1
+            0: begin
+                // Switching to state 1
+                state <= state + 1;
+                qspi_oe <= 4'b1111;
+            end
             1: begin
-                state <= state + 1; // 2
+                // Switching to state 2
+                state <= state + 1;
             end
             2: begin
-                state <= state + 1; // 3
-                qspi_oe <= 4'b1;
+                // Switching to state 3
+                state <= state + 1;
+                qspi_oe <= 4'b1111;
                 qspi_clk_en <= 1;
+                current_bit <= 39;
             end
             3: begin
                 if (current_bit != 0) current_bit <= current_bit - 1;
                 else begin
-                    current_bit <= 39;
-                    state <= state + 1; // 4
+                    // Switching to state 4
+                    state <= state + 1;
+                    dummy <= 7;
+                    qspi_oe <= 0;
+                end
+            end
+            4: begin
+                if (dummy != 0) dummy <= dummy - 1;
+                else begin
+                    // Switching to state 5
+                    state <= state + 1;
+                    // qspi_clk_en <= 0;
                 end
             end
         endcase
@@ -59,7 +78,6 @@ module vgaplay_qspi (
 
      // TODO: reset pin
     initial begin
-        current_bit = 39;
         qspi_cs = 1;
     end
 endmodule
@@ -77,19 +95,3 @@ module vgaplay_qspi_startup_delay (
         if (!ready) counter <= counter + 1;
     end
 endmodule
-
-// // Looping left shift register for sending repeated data over SPI
-// module vgaplay_qspi_looping_osr #(
-//     parameter SIZE_BITS=8,
-//     parameter VALUE='b0
-// ) (
-//     output wire bit_out,
-//     input wire clk
-// );
-//     logic [SIZE_BITS-1:0] bits = VALUE;
-//     assign bit_out = bits[SIZE_BITS-1];
-
-//     always_ff @(posedge clk) begin
-//         bits <= {bits[SIZE_BITS-2:0], bits[SIZE_BITS-1]};
-//     end
-// endmodule
