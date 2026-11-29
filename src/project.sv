@@ -19,9 +19,11 @@ module tt_um_arcaege_vgaplay (
 );
   // Signal wires
   wire vsync, hsync, blue, green, red;
-  wire vga_clk;
   wire qspi_cs, qspi_clk;
   wire [3:0] qspi_io_out, qspi_io_in, qspi_oe;
+  wire vga_clock_mask;
+  wire fetch_byte;
+  wire [7:0] pixelbuf;
 
   // Map wires to pins
   assign uo_out = {1'b0, qspi_clk, qspi_cs, vsync, hsync, blue, green, red};
@@ -29,34 +31,30 @@ module tt_um_arcaege_vgaplay (
   assign uio_oe = {4'b0, qspi_oe};
   assign qspi_io_in = uio_in[3:0];
 
+  // assign fetch_byte = 0;
+
   // Add one to the led register
 	always_ff @(posedge clk) begin
 		// led <= led + 1;
 	end
 
-  vgaplay_clock clock (.clk, .clki(vga_clk));
-
   wire flashclk;
-  vgaplay_clock_div16 clock2 (.clk, .clki(flashclk));
+  assign flashclk = clk;
+  // vgaplay_clock_div8 clock2 (.clk, .clki(flashclk));
 
-  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .clk(vga_clk));
-  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .clk(flashclk));
+  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf, .vga_clock_mask, .clk);
+  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe,
+                      .vga_clock_mask, .fetch_byte, .pixelbuf, .clk(flashclk));
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, rst_n, 1'b0};
 
 endmodule
 
-// Clock (50MHz >> 1 = 25MHz)
-module vgaplay_clock (input wire clk, output logic clki);
-	// Count the clocks
-	always @(posedge clk) clki <= clki + 1'b1;
-endmodule
-
-// Clock (50MHz >> 4)
-module vgaplay_clock_div16 (input wire clk, output wire clki);
-  logic [10:0] counter = 0;
-  assign clki = counter[10];
-	// Count the clocks
-	always @(posedge clk) counter = counter + 1'b1;
-endmodule
+// // Clock (25MHz >> 3)
+// module vgaplay_clock_div8 (input wire clk, output wire clki);
+//   logic [2:0] counter = 0;
+//   assign clki = counter[2];
+// 	// Count the clocks
+// 	always @(posedge clk) counter = counter + 1'b1;
+// endmodule

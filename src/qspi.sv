@@ -9,54 +9,53 @@ module vgaplay_qspi (
     output logic [3:0] qspi_oe,
     output logic qspi_cs,
     output wire qspi_clk,
+    output logic vga_clock_mask,
+    output wire [7:0] pixelbuf,
+    input wire fetch_byte,
     input wire clk
 );
-    // // Startup delay
-    // wire ready;
-    // wire ready_clk;
-    // assign ready_clk = clk & ready;
-    // vgaplay_qspi_startup_delay delay (.clk, .ready);
-
     typedef enum logic [4:0] {
         S_BEGIN, S_STARTUP_DELAY,
         S_WAKE_START, S_WAKE_TRANSMIT, S_WAKE_DELAY,
-        S_READ_START, S_READ_TRANSMIT, S_READ_DUMMY
+        S_READ_START, S_READ_TRANSMIT, S_READ_DUMMY,
+        S_READ_PREFETCH_1_MSB, S_READ_PREFETCH_1_LSB,
+        S_READ_PREFETCH_2_MSB, S_READ_PREFETCH_2_LSB,
+        S_READ_RECEIVE_MSB, S_READ_RECEIVE_LSB
     } state_t;
 
-    // 0 = idle, 1 = start (1), 2 = start (2), 3 = transmit, 4 = dummy, 5 = receive, 6 = end, 7 = idle (end)
     state_t state = S_BEGIN;
     logic [19:0] counter = 'b0;
     
     logic qspi_clk_en = 0;
 
+    logic [7:0] pixelbuf_current;
+    logic [7:0] pixelbuf_next;
+    assign pixelbuf = pixelbuf_current;
+
     wire [7:0] wake_bits;
     wire [39:0] read_bits;
     assign wake_bits = 8'hAB;
-    assign read_bits = {8'h13, 32'h67A0}; // 'h6C
+    assign read_bits = {8'h6C, 32'h0};
+
+    logic [31:0] current_address;
 
     assign qspi_io_out = {3'b110,
             state == S_WAKE_TRANSMIT ? wake_bits[counter[2:0]] : (
-            state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 'x
+            state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 1'b0
         )};
 
     assign qspi_clk = qspi_clk_en & clk;
-
-    always_ff @(posedge clk) begin
-        // case (state)
-        //     S_BEGIN: begin
-                
-        //     end
-        // endcase
-    end
 
     always_ff @(negedge clk) begin
         case (state)
             S_BEGIN: begin
                 state <= S_STARTUP_DELAY;
-                counter <= 2**12-1; // TODO: change back to 19
+                counter <= 2**19-1;
                 qspi_cs <= 1;
                 qspi_oe <= 4'b0;
                 qspi_clk_en <= 0;
+                current_address <= 0;
+                vga_clock_mask <= 0;
             end
             S_STARTUP_DELAY: begin
                 if (counter != 0) counter <= counter - 1;
@@ -110,22 +109,50 @@ module vgaplay_qspi (
                     qspi_oe <= 4'b0;
                 end
             end
+            S_READ_DUMMY: begin
+                if (counter != 0) counter <= counter - 1;
+                else begin
+                    state <= S_READ_PREFETCH_1_MSB;
+                end
+            end
+            S_READ_PREFETCH_1_MSB: begin
+                state <= S_READ_PREFETCH_1_LSB;
+                pixelbuf_current[7:4] <= qspi_io_in;
+            end
+            S_READ_PREFETCH_1_LSB: begin
+                state <= S_READ_PREFETCH_2_MSB;
+                pixelbuf_current[3:0] <= qspi_io_in;
+            end
+            S_READ_PREFETCH_2_MSB: begin
+                state <= S_READ_PREFETCH_2_LSB;
+                pixelbuf_next[7:4] <= qspi_io_in;
+            end
+            S_READ_PREFETCH_2_LSB: begin
+                state <= S_READ_RECEIVE_MSB;
+                qspi_clk_en <= fetch_byte;
+                pixelbuf_next[3:0] <= qspi_io_in;
+            end
+            S_READ_RECEIVE_MSB: begin
+                state <= S_READ_RECEIVE_LSB;
+                vga_clock_mask <= 0;
+                if (qspi_clk_en) pixelbuf_next[7:4] <= qspi_io_in;
+            end
+            S_READ_RECEIVE_LSB: begin
+                state <= S_READ_RECEIVE_MSB;
+                vga_clock_mask <= 1;
+                
+                if (qspi_clk_en) begin
+                    if (fetch_byte) pixelbuf_current <= {pixelbuf_next[7:4], qspi_io_in};
+                    else pixelbuf_next[3:0] <= qspi_io_in;
+                end
+                else if (fetch_byte) pixelbuf_current <= pixelbuf_next;
+
+                if (fetch_byte) current_address <= current_address + 1;
+                qspi_clk_en <= fetch_byte;
+            end
+            default;
         endcase
     end
 
-     // TODO: reset pin
+    // TODO: reset pin
 endmodule
-
-// // Delay ~10ms to wait for flash IC to be ready
-// module vgaplay_qspi_startup_delay (
-//     input wire clk,
-//     output wire ready
-// );
-//     // Ready when counter wraps around
-//     logic [12:0] counter = 'b1; // TODO: change back to 19
-//     assign ready = counter[12];
-
-//     always_ff @(negedge clk) begin
-//         if (!ready) counter <= counter + 1;
-//     end
-// endmodule

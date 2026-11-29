@@ -5,10 +5,13 @@
 
 module vgaplay_vga (
     output logic red, green, blue, vsync, hsync,
+    output logic fetch_byte,
+    input wire [7:0] pixelbuf,
+    input wire vga_clock_mask,
     input wire clk
 );
     // Horizontal timings
-    localparam  H_VISIBLE = 640,
+    localparam  H_VISIBLE = 638,
                 H_FPORCH = 16,
                 H_SYNC = 96,
                 H_BPORCH = 48,
@@ -27,42 +30,67 @@ module vgaplay_vga (
                 v_counter;
     logic [1:0] h_state,
                 v_state;
+    
+    logic [7:0] fetched_byte;
+
+    logic hsync_d;
+    logic vsync_d;
+    logic rgb_enabled_d;
 
     always_ff @(posedge clk) begin
-		h_counter <= h_counter + 1;
+        if (vga_clock_mask) begin
+            h_counter <= h_counter + 1;
 
-        // Horizontal
-        case (h_counter)
-            H_VISIBLE: h_state <= 2'b01;
-            H_VISIBLE + H_FPORCH: h_state <= 2'b10;
-            H_VISIBLE + H_FPORCH + H_SYNC: h_state <= 2'b11;
-            H_WHOLE_LINE: begin
-                h_state <= 2'b00;
-                h_counter <= 0;
-                v_counter <= v_counter + 1;
-            end
-        endcase
+            rgb_enabled_d <= (h_state == 2'b00) && (v_state == 2'b00);
+            hsync_d <= h_state != 2'b10;
+            vsync_d <= v_state != 2'b10;
 
-        // Vertical
-        case (v_counter)
-            V_VISIBLE: v_state <= 2'b01;
-            V_VISIBLE + V_FPORCH: v_state <= 2'b10;
-            V_VISIBLE + V_FPORCH + V_SYNC: v_state <= 2'b11;
-            V_WHOLE_LINE: begin
-                v_state <= 2'b00;
-                v_counter <= 0;
+            if (h_state == 2'b00 && v_state == 2'b00) begin
+                if (fetched_byte[6:0] == 0) begin
+                    fetched_byte <= pixelbuf;
+                    fetch_byte <= 1;
+                end
+                else begin
+                    fetched_byte[6:0] <= fetched_byte[6:0] - 1;
+                    fetch_byte <= 0;
+                end
             end
-        endcase
+            else fetch_byte <= 0;
+
+            // Horizontal
+            case (h_counter)
+                H_VISIBLE/2: h_state <= 2'b01;
+                (H_VISIBLE + H_FPORCH)/2: h_state <= 2'b10;
+                (H_VISIBLE + H_FPORCH + H_SYNC)/2: h_state <= 2'b11;
+                H_WHOLE_LINE/2: begin
+                    h_state <= 2'b00;
+                    h_counter <= 0;
+                    v_counter <= v_counter + 1;
+                end
+            endcase
+
+            // Vertical
+            case (v_counter)
+                V_VISIBLE: v_state <= 2'b01;
+                V_VISIBLE + V_FPORCH: v_state <= 2'b10;
+                V_VISIBLE + V_FPORCH + V_SYNC: v_state <= 2'b11;
+                V_WHOLE_LINE: begin
+                    v_state <= 2'b00;
+                    v_counter <= 0;
+                end
+            endcase
+        end
 	end
 
     // Ensure output is disabled in porch regions
-    logic rgb_enabled = (h_state == 2'b00) && (v_state == 2'b00);
+    wire rgb_enabled;
+    assign rgb_enabled = rgb_enabled_d;
 
-    assign hsync = h_state != 2'b10;
-    assign vsync = v_state != 2'b10;
+    assign hsync = hsync_d;
+    assign vsync = vsync_d;
 
-    assign red = (h_counter < 320) && rgb_enabled;
-    assign green = (v_counter[4] & h_counter[4]) && rgb_enabled;
-    assign blue = (v_counter < 240) && rgb_enabled;
+    assign red = fetched_byte[7] && rgb_enabled;
+    assign green = fetched_byte[7] && rgb_enabled;
+    assign blue = fetched_byte[7] && rgb_enabled;
 
 endmodule
