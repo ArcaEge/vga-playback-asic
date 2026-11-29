@@ -18,7 +18,7 @@ module vgaplay_vga (
                 H_WHOLE_LINE = H_VISIBLE + H_FPORCH + H_SYNC + H_BPORCH;
 
     // Vertical timings
-    localparam  V_VISIBLE = 480,
+    localparam  V_VISIBLE = 479,
                 V_FPORCH = 10,
                 V_SYNC = 2,
                 V_BPORCH = 33,
@@ -65,18 +65,18 @@ module vgaplay_vga (
                 H_WHOLE_LINE/2: begin
                     h_state <= 2'b00;
                     h_counter <= 0;
-                    v_counter <= v_counter + 1;
-                end
-            endcase
+                    v_counter <= v_counter + (v_counter != V_WHOLE_LINE);
 
-            // Vertical
-            case (v_counter)
-                V_VISIBLE: v_state <= 2'b01;
-                V_VISIBLE + V_FPORCH: v_state <= 2'b10;
-                V_VISIBLE + V_FPORCH + V_SYNC: v_state <= 2'b11;
-                V_WHOLE_LINE: begin
-                    v_state <= 2'b00;
-                    v_counter <= 0;
+                    // Vertical
+                    case (v_counter)
+                        V_VISIBLE: v_state <= 2'b01;
+                        V_VISIBLE + V_FPORCH: v_state <= 2'b10;
+                        V_VISIBLE + V_FPORCH + V_SYNC: v_state <= 2'b11;
+                        V_WHOLE_LINE: begin
+                            v_state <= 2'b00;
+                            v_counter <= 0;
+                        end
+                    endcase
                 end
             endcase
         end
