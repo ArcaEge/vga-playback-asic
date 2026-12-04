@@ -48,9 +48,9 @@ module vgaplay_qspi (
             state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 1'b0
         )};
 
-    assign qspi_clk = qspi_clk_en & clk;
+    assign qspi_clk = qspi_clk_en & ~clk;
 
-    always_ff @(negedge clk) begin
+    always_ff @(posedge clk) begin
         case (state)
             S_BEGIN: begin
                 state <= S_STARTUP_DELAY;
@@ -116,38 +116,44 @@ module vgaplay_qspi (
             S_READ_DUMMY: begin
                 if (counter != 0) counter <= counter - 1;
                 else begin
-                    state <= S_READ_PREFETCH_1_MSB; //S_READ_PHASE_ALIGN;
-                    // qspi_clk_en <= 0;
+                    state <= S_READ_PHASE_ALIGN;
+                    qspi_clk_en <= 0;
                 end
             end
-            // S_READ_PHASE_ALIGN: begin
-            //     if (phase) begin
-            //         state <= S_READ_PREFETCH_1_MSB;
-            //         qspi_clk_en <= 1;
-            //     end
-            // end
+            S_READ_PHASE_ALIGN: begin
+                if (!phase) begin
+                    state <= S_READ_PREFETCH_1_MSB;
+                    qspi_clk_en <= 1;
+                end
+            end
             S_READ_PREFETCH_1_MSB: begin
+                // phase == 0
                 state <= S_READ_PREFETCH_1_LSB;
                 pixelbuf_current[7:4] <= qspi_io_in;
             end
             S_READ_PREFETCH_1_LSB: begin
+                // phase == 1
                 state <= S_READ_PREFETCH_2_MSB;
                 pixelbuf_current[3:0] <= qspi_io_in;
             end
             S_READ_PREFETCH_2_MSB: begin
+                // phase == 0
                 state <= S_READ_PREFETCH_2_LSB;
                 pixelbuf_next[7:4] <= qspi_io_in;
             end
             S_READ_PREFETCH_2_LSB: begin
+                // phase == 1
                 state <= S_READ_RECEIVE_MSB;
                 qspi_clk_en <= fetch_byte;
                 pixelbuf_next[3:0] <= qspi_io_in;
             end
             S_READ_RECEIVE_MSB: begin
+                // phase == 0
                 state <= S_READ_RECEIVE_LSB;
                 if (qspi_clk_en) pixelbuf_next[7:4] <= qspi_io_in;
             end
             S_READ_RECEIVE_LSB: begin
+                // phase == 1
                 vga_clock_mask <= 1;
                 if (qspi_clk_en) begin
                     if (fetch_byte) pixelbuf_current <= {pixelbuf_next[7:4], qspi_io_in};
