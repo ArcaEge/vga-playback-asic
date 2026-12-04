@@ -34,11 +34,10 @@ module tt_um_arcaege_vgaplay (
   assign uio_oe = {4'b0, qspi_oe};
   assign qspi_io_in = uio_in[3:0];
 
-  // assign fetch_byte = 0;
+  logic phase;
 
-  // Add one to the led register
 	always_ff @(posedge clk) begin
-		// led <= led + 1;
+		phase <= ~phase;
 	end
 
   wire flashclk;
@@ -46,9 +45,9 @@ module tt_um_arcaege_vgaplay (
   // vgaplay_clock_div8 clock2 (.clk, .clki(flashclk));
 
   vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf,
-                    .vga_clock_mask, .address, .current_address, .address_jump, .clk);
+                    .vga_clock_mask, .address, .current_address, .address_jump, .phase, .clk);
   vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .vga_clock_mask,
-                      .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .clk(flashclk));
+                      .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .phase, .clk(flashclk));
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, rst_n, 1'b0};

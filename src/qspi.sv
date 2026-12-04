@@ -15,12 +15,14 @@ module vgaplay_qspi (
     input wire [26:0] address,
     output logic [26:0] current_address,
     input wire address_jump,
+    input wire phase,
     input wire clk
 );
     typedef enum logic [4:0] {
         S_BEGIN, S_STARTUP_DELAY,
         S_WAKE_START, S_WAKE_TRANSMIT, S_WAKE_DELAY,
         S_READ_START, S_READ_TRANSMIT, S_READ_DUMMY,
+        S_READ_PHASE_ALIGN,
         S_READ_PREFETCH_1_MSB, S_READ_PREFETCH_1_LSB,
         S_READ_PREFETCH_2_MSB, S_READ_PREFETCH_2_LSB,
         S_READ_RECEIVE_MSB, S_READ_RECEIVE_LSB,
@@ -114,9 +116,16 @@ module vgaplay_qspi (
             S_READ_DUMMY: begin
                 if (counter != 0) counter <= counter - 1;
                 else begin
-                    state <= S_READ_PREFETCH_1_MSB;
+                    state <= S_READ_PREFETCH_1_MSB; //S_READ_PHASE_ALIGN;
+                    // qspi_clk_en <= 0;
                 end
             end
+            // S_READ_PHASE_ALIGN: begin
+            //     if (phase) begin
+            //         state <= S_READ_PREFETCH_1_MSB;
+            //         qspi_clk_en <= 1;
+            //     end
+            // end
             S_READ_PREFETCH_1_MSB: begin
                 state <= S_READ_PREFETCH_1_LSB;
                 pixelbuf_current[7:4] <= qspi_io_in;
@@ -140,7 +149,6 @@ module vgaplay_qspi (
             end
             S_READ_RECEIVE_LSB: begin
                 vga_clock_mask <= 1;
-                
                 if (qspi_clk_en) begin
                     if (fetch_byte) pixelbuf_current <= {pixelbuf_next[7:4], qspi_io_in};
                     else pixelbuf_next[3:0] <= qspi_io_in;

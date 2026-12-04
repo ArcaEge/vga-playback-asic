@@ -11,6 +11,7 @@ module vgaplay_vga (
     input wire [26:0] current_address,
     output wire [26:0] address,
     output logic address_jump,
+    input wire phase,
     input wire clk
 );
     // Horizontal timings
@@ -26,8 +27,6 @@ module vgaplay_vga (
                 V_SYNC = 2,
                 V_BPORCH = 33,
                 V_WHOLE_LINE = V_VISIBLE + V_FPORCH + V_SYNC + V_BPORCH;
-
-    logic clki = 1; // TODO: reset
 
     // Pixel counters + state
     // 00 = visible, 01 = front porch, 10 = sync, 11 = back porch
@@ -46,7 +45,7 @@ module vgaplay_vga (
     logic rgb_enabled;
 
     always_ff @(posedge clk) begin
-        if (vga_clock_mask && clki) begin
+        if (vga_clock_mask && phase) begin
             h_counter <= h_counter + 1;
 
             rgb_enabled <= (h_state == 2'b00) && (v_state == 2'b00);
@@ -102,8 +101,6 @@ module vgaplay_vga (
             endcase
         end
 	end
-
-    always_ff @(negedge clk) if (vga_clock_mask) clki <= ~clki;
 
     assign red = fetched_byte[7] && rgb_enabled;
     assign green = fetched_byte[7] && rgb_enabled;
