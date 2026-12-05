@@ -41,17 +41,7 @@ module tt_um_arcaege_vgaplay (
 		else phase <= ~phase;
 	end
 
-  `ifdef FPGA
-    assign qspi_clk = qspi_clk_raw;
-  `elsif SYNTHESIS
-    (* keep *)
-    gf180mcu_fd_sc_mcu7t5v0__clkbuf_16 sck_buf (
-      .I(qspi_clk_raw),
-      .Z(qspi_clk)
-    );
-  `else
-    assign qspi_clk = qspi_clk_raw;
-  `endif
+  assign qspi_clk = qspi_clk_raw;
 
   vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf, .vga_clock_mask,
                     .address, .current_address, .address_jump, .phase, .play, .clk, .rst_n);
