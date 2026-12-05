@@ -25,7 +25,11 @@ fpga-%:
 
 test:
 	cp ./runs/wokwi/final/pnl/$(TOP_MODULE).pnl.v ./test/gate_level_netlist.v
-	$(MAKE) -C test -B 
+	$(MAKE) -C test
+
+test-gl:
+	cp ./runs/wokwi/final/pnl/$(TOP_MODULE).pnl.v ./test/gate_level_netlist.v
+	$(MAKE) -C test -B
 
 test-wave:
 	surfer test/tb.fst

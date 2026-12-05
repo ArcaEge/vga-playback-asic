@@ -1,7 +1,6 @@
-`include "../src/project.sv"
-
 module top (
 	output logic [4:0] led,
+    input wire [1:0] button,
     output wire red, green, blue, vsync, hsync,
     inout wire [3:0] qspi_io,
     output wire qspi_cs,
@@ -32,10 +31,10 @@ module top (
         end
     endgenerate
 
-    always @(posedge clk) rst_n <= 1;
+    assign rst_n = button[0];
+    assign ui_in[0] = button[1];
 	
     clock clck (.clk, .clki);
-    // assign clki = clk;
 
     assign led = 5'b0;
 

@@ -16,7 +16,8 @@ module vgaplay_qspi (
     output logic [26:0] current_address,
     input wire address_jump,
     input wire phase,
-    input wire clk
+    input wire clk,
+    input wire rst_n
 );
     typedef enum logic [4:0] {
         S_BEGIN, S_STARTUP_DELAY,
@@ -43,15 +44,20 @@ module vgaplay_qspi (
     assign wake_bits = 8'hAB;
     assign read_bits = {8'h6C, 5'b0, address};
 
-    // assign qspi_io_out = {3'b110,
-    //         state == S_WAKE_TRANSMIT ? wake_bits[counter[2:0]] : (
-    //         state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 1'b0
-    //     )};
-
     assign qspi_clk = qspi_clk_en & ~clk;
 
     always_ff @(posedge clk) begin
-        case (state)
+        if (!rst_n) begin
+            qspi_clk_en <= 0;
+            counter <= 'b0;
+            state <= S_BEGIN;
+            pixelbuf_next <= 0;
+            pixelbuf_current <= 0;
+            vga_clock_mask <= 0;
+            qspi_cs <= 1;
+        end
+
+        else case (state)
             S_BEGIN: begin
                 state <= S_STARTUP_DELAY;
                 counter <= 2**19-1;
@@ -135,33 +141,33 @@ module vgaplay_qspi (
                 end
             end
             S_READ_PREFETCH_1_MSB: begin
-                // phase == 0
+                // phase == 1
                 state <= S_READ_PREFETCH_1_LSB;
                 pixelbuf_current[7:4] <= qspi_io_in;
             end
             S_READ_PREFETCH_1_LSB: begin
-                // phase == 1
+                // phase == 0
                 state <= S_READ_PREFETCH_2_MSB;
                 pixelbuf_current[3:0] <= qspi_io_in;
             end
             S_READ_PREFETCH_2_MSB: begin
-                // phase == 0
+                // phase == 1
                 state <= S_READ_PREFETCH_2_LSB;
                 pixelbuf_next[7:4] <= qspi_io_in;
             end
             S_READ_PREFETCH_2_LSB: begin
-                // phase == 1
+                // phase == 0
                 state <= S_READ_RECEIVE_MSB;
                 qspi_clk_en <= fetch_byte;
                 pixelbuf_next[3:0] <= qspi_io_in;
             end
             S_READ_RECEIVE_MSB: begin
-                // phase == 0
+                // phase == 1
                 state <= S_READ_RECEIVE_LSB;
                 if (qspi_clk_en) pixelbuf_next[7:4] <= qspi_io_in;
             end
             S_READ_RECEIVE_LSB: begin
-                // phase == 1
+                // phase == 0
                 vga_clock_mask <= 1;
                 if (qspi_clk_en) begin
                     if (fetch_byte) pixelbuf_current <= {pixelbuf_next[7:4], qspi_io_in};
@@ -193,6 +199,4 @@ module vgaplay_qspi (
             default;
         endcase
     end
-
-    // TODO: reset pin
 endmodule

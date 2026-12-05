@@ -1,4 +1,4 @@
-VERILOG_SOURCES := $(wildcard *.v) $(wildcard *.sv)
+VERILOG_SOURCES := ./top.sv ../src/project.sv ../src/qspi.sv ../src/vga.sv
 TEST_SOURCES := $(wildcard tb/*.v) $(wildcard tb/*.sv)
 OUTPUT := bitstream
 PACKAGE := CABGA256

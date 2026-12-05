@@ -12,7 +12,9 @@ module vgaplay_vga (
     output wire [26:0] address,
     output logic address_jump,
     input wire phase,
-    input wire clk
+    input wire play,
+    input wire clk,
+    input wire rst_n
 );
     // Horizontal timings
     localparam  H_VISIBLE = 638,
@@ -36,10 +38,10 @@ module vgaplay_vga (
                 v_state;
     
     logic [7:0] fetched_byte;
-    logic [26:0] last_h_address = 0;    // TODO: reset
-    logic [26:0] last_frame_address = 0;    // TODO: reset
-    logic frame_repeat = 0;
-    assign address = !frame_repeat && v_state != 00 ? last_frame_address : last_h_address;
+    logic [26:0] last_h_address;
+    logic [26:0] last_frame_address;
+    logic frame_repeat;
+    assign address = !frame_repeat && v_state != 2'b00 ? last_frame_address : last_h_address;
 
     logic [7:0] last_h_run;
     logic [7:0] last_frame_run;
@@ -48,7 +50,21 @@ module vgaplay_vga (
     logic rgb_enabled;
 
     always_ff @(posedge clk) begin
-        if (vga_clock_mask && phase) begin
+        if (!rst_n) begin
+            fetched_byte <= 0;
+            last_h_address <= 0;
+            last_frame_address <= 0;
+            frame_repeat <= 0;
+            h_counter <= 0;
+            v_counter <= 0;
+            h_state <= 0;
+            v_state <= 0;
+            last_h_run <= 0;
+            last_frame_run <= 0;
+            fetch_byte <= 0;
+            address_jump <= 1;
+        end
+        else if (vga_clock_mask && phase) begin
             h_counter <= h_counter + 1;
 
             rgb_enabled <= (h_state == 2'b00) && (v_state == 2'b00);
@@ -98,7 +114,8 @@ module vgaplay_vga (
                         V_WHOLE_LINE: begin
                             v_state <= 2'b00;
                             v_counter <= 0;
-                            frame_repeat <= ~frame_repeat;
+
+                            frame_repeat <= play ? ~frame_repeat : 1'b0;
 
                             if (frame_repeat) begin
                                 last_frame_address <= current_address;

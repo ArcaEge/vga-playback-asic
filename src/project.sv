@@ -4,8 +4,6 @@
  */
 
 `default_nettype none
-`include "./vga.sv"
-`include "./qspi.sv"
 
 module tt_um_arcaege_vgaplay (
     input  wire [7:0] ui_in,    // Dedicated inputs
@@ -27,17 +25,20 @@ module tt_um_arcaege_vgaplay (
   wire [26:0] address;
   wire [26:0] current_address;
   wire address_jump;
+  wire play;
 
   // Map wires to pins
   assign uo_out = {1'b0, qspi_clk, qspi_cs, vsync, hsync, blue, green, red};
   assign uio_out = {4'b0, qspi_io_out};
   assign uio_oe = {4'b0, qspi_oe};
   assign qspi_io_in = uio_in[3:0];
+  assign play = ui_in[0];
 
   logic phase;
 
 	always_ff @(posedge clk) begin
-		phase <= ~phase;
+    if (!rst_n) phase <= 0;
+		else phase <= ~phase;
 	end
 
   `ifdef FPGA
@@ -52,16 +53,12 @@ module tt_um_arcaege_vgaplay (
     assign qspi_clk = qspi_clk_raw;
   `endif
 
-  wire flashclk;
-  assign flashclk = clk;
-  // vgaplay_clock_div8 clock2 (.clk, .clki(flashclk));
-
-  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf,
-                    .vga_clock_mask, .address, .current_address, .address_jump, .phase, .clk);
+  vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf, .vga_clock_mask,
+                    .address, .current_address, .address_jump, .phase, .play, .clk, .rst_n);
   vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk(qspi_clk_raw), .qspi_oe, .vga_clock_mask,
-                      .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .phase, .clk(flashclk));
+                      .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .phase, .clk, .rst_n);
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, rst_n, 1'b0};
+  wire _unused = &{ena, 1'b0};
 
 endmodule
