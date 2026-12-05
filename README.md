@@ -2,8 +2,17 @@
 
 # VGA video playback ASIC
 
-- [Read the documentation for project](docs/info.md)
+![ASIC floorplan](docs/images/gds_render.png)
 
+Plays video from SPI flash over VGA, at 320x240 resolution, 30fps - capable of playing Bad Apple or any other monochrome video. Submitted to Hack Club ASIC as a 1x1 tile - will be produced on the GF180
+
+[Read the docs](docs/info.md) | [Read the writeup](https://arcaege.dev/2026/12/05/vga-playback-asic.html)
+
+![Timelapse of the nesterov solver placing cells](docs/images/placement.gif)
+
+_timelapse of the global placement process! generated using `openroad -gui gpl_lapse.tcl`_
+
+<!-- 
 ## Set up your Verilog project
 
 1. Add your Verilog files to the `src` folder.
@@ -29,4 +38,4 @@ The GitHub action will automatically build the ASIC files using [LibreLane](http
   - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
   - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
   - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com) -->

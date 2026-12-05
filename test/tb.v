@@ -24,7 +24,8 @@ module tb ();
   wire [7:0] uio_oe;
 
   wire qspi_cs = uo_out[5];
-  
+  wire qspi_sck = uo_out[6];
+
 `ifdef GL_TEST
   wire VPWR = 1'b1;
   wire VGND = 1'b0;
