@@ -37,9 +37,12 @@ module vgaplay_vga (
     
     logic [7:0] fetched_byte;
     logic [26:0] last_h_address = 0;    // TODO: reset
-    assign address = last_h_address;
+    logic [26:0] last_frame_address = 0;    // TODO: reset
+    logic frame_repeat = 0;
+    assign address = !frame_repeat && v_state != 00 ? last_frame_address : last_h_address;
 
     logic [7:0] last_h_run;
+    logic [7:0] last_frame_run;
 
     // Ensure output is disabled in porch regions
     logic rgb_enabled;
@@ -95,6 +98,13 @@ module vgaplay_vga (
                         V_WHOLE_LINE: begin
                             v_state <= 2'b00;
                             v_counter <= 0;
+                            frame_repeat <= ~frame_repeat;
+
+                            if (frame_repeat) begin
+                                last_frame_address <= current_address;
+                                last_frame_run <= fetched_byte;
+                            end
+                            else fetched_byte <= last_frame_run;
                         end
                     endcase
                 end

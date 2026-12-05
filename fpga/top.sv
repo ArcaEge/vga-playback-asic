@@ -31,6 +31,8 @@ module top (
             assign qspi_io[i] = uio_oe[i] ? uio_out[i] : 'z;
         end
     endgenerate
+
+    always @(posedge clk) rst_n <= 1;
 	
     clock clck (.clk, .clki);
     // assign clki = clk;

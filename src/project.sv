@@ -19,7 +19,7 @@ module tt_um_arcaege_vgaplay (
 );
   // Signal wires
   wire vsync, hsync, blue, green, red;
-  wire qspi_cs, qspi_clk;
+  wire qspi_cs, qspi_clk, qspi_clk_raw;
   wire [3:0] qspi_io_out, qspi_io_in, qspi_oe;
   wire vga_clock_mask;
   wire fetch_byte;
@@ -40,24 +40,28 @@ module tt_um_arcaege_vgaplay (
 		phase <= ~phase;
 	end
 
+  `ifdef FPGA
+    assign qspi_clk = qspi_clk_raw;
+  `elsif SYNTHESIS
+    (* keep *)
+    gf180mcu_fd_sc_mcu7t5v0__clkbuf_16 sck_buf (
+      .I(qspi_clk_raw),
+      .Z(qspi_clk)
+    );
+  `else
+    assign qspi_clk = qspi_clk_raw;
+  `endif
+
   wire flashclk;
   assign flashclk = clk;
   // vgaplay_clock_div8 clock2 (.clk, .clki(flashclk));
 
   vgaplay_vga vga (.red, .green, .blue, .hsync, .vsync, .fetch_byte, .pixelbuf,
                     .vga_clock_mask, .address, .current_address, .address_jump, .phase, .clk);
-  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk, .qspi_oe, .vga_clock_mask,
+  vgaplay_qspi flash (.qspi_io_out, .qspi_io_in, .qspi_cs, .qspi_clk(qspi_clk_raw), .qspi_oe, .vga_clock_mask,
                       .fetch_byte, .pixelbuf, .address, .address_jump, .current_address, .phase, .clk(flashclk));
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, rst_n, 1'b0};
 
 endmodule
-
-// // Clock (25MHz >> 3)
-// module vgaplay_clock_div8 (input wire clk, output wire clki);
-//   logic [2:0] counter = 0;
-//   assign clki = counter[2];
-// 	// Count the clocks
-// 	always @(posedge clk) counter = counter + 1'b1;
-// endmodule

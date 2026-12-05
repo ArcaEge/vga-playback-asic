@@ -4,7 +4,7 @@
  */
 
 module vgaplay_qspi (
-    output wire [3:0] qspi_io_out,
+    output logic [3:0] qspi_io_out,
     input wire [3:0] qspi_io_in,
     output logic [3:0] qspi_oe,
     output logic qspi_cs,
@@ -43,10 +43,10 @@ module vgaplay_qspi (
     assign wake_bits = 8'hAB;
     assign read_bits = {8'h6C, 5'b0, address};
 
-    assign qspi_io_out = {3'b110,
-            state == S_WAKE_TRANSMIT ? wake_bits[counter[2:0]] : (
-            state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 1'b0
-        )};
+    // assign qspi_io_out = {3'b110,
+    //         state == S_WAKE_TRANSMIT ? wake_bits[counter[2:0]] : (
+    //         state == S_READ_TRANSMIT ? read_bits[counter[5:0]] : 1'b0
+    //     )};
 
     assign qspi_clk = qspi_clk_en & ~clk;
 
@@ -75,10 +75,14 @@ module vgaplay_qspi (
                     counter <= 7;
                     qspi_oe <= 4'b1101;
                     qspi_clk_en <= 1;
+                    qspi_io_out <= {3'b110, wake_bits[7]};
                 end
             end
             S_WAKE_TRANSMIT: begin
-                if (counter != 0) counter <= counter - 1;
+                if (counter != 0) begin
+                    counter <= counter - 1;
+                    qspi_io_out <= {3'b110, wake_bits[counter[2:0] - 1]};
+                end
                 else begin
                     state <= S_WAKE_DELAY;
                     counter <= 2**12-1;
@@ -102,10 +106,14 @@ module vgaplay_qspi (
                     counter <= 39;
                     qspi_oe <= 4'b1101;
                     qspi_clk_en <= 1;
+                    qspi_io_out <= {3'b110, read_bits[39]};
                 end
             end
             S_READ_TRANSMIT: begin
-                if (counter != 0) counter <= counter - 1;
+                if (counter != 0) begin
+                    counter <= counter - 1;
+                    qspi_io_out <= {3'b110, read_bits[counter[5:0] - 1]};
+                end
                 else begin
                     current_address <= address;
                     state <= S_READ_DUMMY;
