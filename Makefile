@@ -29,7 +29,8 @@ test:
 
 test-gl:
 	cp ./runs/wokwi/final/pnl/$(TOP_MODULE).pnl.v ./test/gate_level_netlist.v
-	$(MAKE) -C test -B
+	cd test
+	$(MAKE) -B GATES=yes 
 
 test-wave:
 	surfer test/tb.fst
