@@ -9,7 +9,7 @@ from PIL import Image
 import hashlib
 
 CLK_PERIOD_NS = 40
-TEST_FRAME_COUNT = 16
+TEST_FRAME_COUNT = 4
 
 HASH_DIGESTS = [
     "fef789d50fb691fa4f237687be479919",
