@@ -4,6 +4,10 @@
  */
 
 `default_nettype none
+`ifdef LINT
+`include "qspi.sv"
+`include "vga.sv"
+`endif
 
 module tt_um_arcaege_vgaplay (
     input  wire [7:0] ui_in,    // Dedicated inputs

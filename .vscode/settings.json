@@ -1,5 +1,6 @@
 {
-  "verilog.linting.linter": "verilator",
+  "verilog.linting.linter": "iverilog",
   "verilog.formatting.verilogHDL.formatter": "verible-verilog-format",
   "python-envs.defaultEnvManager": "ms-python.python:system",
+  "verilog.linting.iverilog.arguments": "-grelative-include -DLINT",
 }

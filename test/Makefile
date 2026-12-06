@@ -35,7 +35,7 @@ endif
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
 # Include the testbench sources:
-VERILOG_SOURCES += $(CURDIR)/tb.v
+VERILOG_SOURCES += $(CURDIR)/tb.sv $(CURDIR)/flash.sv $(CURDIR)/vga.sv
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:

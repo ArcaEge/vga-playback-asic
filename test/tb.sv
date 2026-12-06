@@ -4,6 +4,12 @@
 /* This testbench just instantiates the module and makes some convenient wires
    that can be driven / tested by the cocotb test.py.
 */
+`ifdef LINT
+`include "flash.sv"
+`include "vga.sv"
+`include "../src/project.sv"
+`endif
+
 module tb ();
 
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
@@ -13,8 +19,10 @@ module tb ();
     #1;
   end
 
-  // Wire up the inputs and outputs:
   reg clk;
+  initial clk = 0;
+  always #20 clk = ~clk;
+
   reg rst_n;
   reg ena;
   reg [7:0] ui_in;
@@ -25,6 +33,25 @@ module tb ();
 
   wire qspi_cs = uo_out[5];
   wire qspi_sck = uo_out[6];
+  wire qspi_mosi = uio_out[0];
+  wire qspi_miso = uio_out[1];
+  wire [3:0] qspi_io = uio_out[3:0];
+  wire play = ui_in[0];
+
+  wire red = uo_out[0];
+  wire green = uo_out[1];
+  wire blue = uo_out[2];
+  wire hsync = uo_out[3];
+  wire vsync = uo_out[4];
+
+  qspi_flash_model flash (
+      .sck   (qspi_sck),
+      .cs_n  (qspi_cs),
+      .io_in (uio_out[3:0]),
+      .io_out(uio_in[3:0])
+  );
+
+  vga_monitor vga (.clk, .hsync, .vsync, .red, .green, .blue);
 
 `ifdef GL_TEST
   wire VPWR = 1'b1;
