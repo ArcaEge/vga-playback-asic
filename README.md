@@ -4,9 +4,11 @@
 
 ![ASIC floorplan](docs/images/gds_render.png)
 
-Plays video from SPI flash over VGA, at 320x240 resolution, 30fps - capable of playing Bad Apple or any other monochrome video. Submitted to Hack Club ASIC as a 1x1 tile - will be produced on the GF180
+[Read the docs](docs/info.md) • [Read the writeup](https://arcaege.dev/2026/12/05/vga-playback-asic.html)
 
-[Read the docs](docs/info.md) | [Read the writeup](https://arcaege.dev/2026/12/05/vga-playback-asic.html)
+Plays video from SPI flash over VGA, at 320x240 resolution, 30fps - capable of playing Bad Apple or any other monochrome video.
+
+The ASIC was designed for the GF180MCU node and has a target clock of 25MHz, in line with the VGA pixel clock. It will be fabbed on the [Hack Club ASIC](https://asic.hackclub.com/), a Tiny Tapeout-esqe chip on the GF180MCU Run 3 multi-project wafer, as a 1x1 tile.
 
 ![Timelapse of the nesterov solver placing cells](docs/images/placement.gif)
 
